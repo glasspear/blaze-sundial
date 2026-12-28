@@ -352,6 +352,13 @@ bool parseJson(const char* data, size_t len, Config& out)
             } else {
                 cur.skipValue();
             }
+        } else if (eqIgnoreCase(key, "peak_icons") || eqIgnoreCase(key, "peakIcons")) {
+            bool b = cfg.peakIcons;
+            if (cur.readBool(b)) {
+                cfg.peakIcons = b;
+            } else {
+                cur.skipValue();
+            }
         } else if (eqIgnoreCase(key, "show_step_arc") || eqIgnoreCase(key, "showStepArc")) {
             bool b = cfg.showStepArc;
             if (cur.readBool(b)) {

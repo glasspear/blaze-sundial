@@ -5,8 +5,8 @@
   ],
   "name": "Blaze Sundial",
   "icon": "Resources/icon_60x60.png",
-  "binary": "BlazeSundial_0.2.0.uapp",
-  "appVersion": "0.2.0",
+  "binary": "BlazeSundial_0.2.1.uapp",
+  "appVersion": "0.2.1",
   "minKernelVersion": "1.4.0",
   "requiredHardware": [
     "HR"
@@ -55,6 +55,13 @@
       "label": "Auto day/night theme",
       "description": "Switch to daylight paper from 07:00 to 19:00 and dark at night.",
       "default": false
+    },
+    {
+      "id": "peakIcons",
+      "type": "bool",
+      "label": "Peak metric icons",
+      "description": "Show data-type icons instead of minimal dots on the Peak style.",
+      "default": true
     },
     {
       "id": "cuckooChime",

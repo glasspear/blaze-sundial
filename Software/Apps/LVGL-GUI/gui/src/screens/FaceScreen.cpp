@@ -4,6 +4,7 @@
 #include <cstdio>
 
 #include "SDK/GUI/Color.hpp"
+#include "gui/PeakIcons.hpp"
 #include "una_kit/Assets.hpp"
 #include "una_kit/Theme.hpp"
 
@@ -227,12 +228,16 @@ void FaceScreen::create()
     mPeakDot2 = makeDot();
     mPeakDot3 = makeDot();
 
+    mPeakIcon1 = lv_image_create(mRoot);
+    mPeakIcon2 = lv_image_create(mRoot);
+    mPeakIcon3 = lv_image_create(mRoot);
+
     mPeakRule1 = lv_obj_create(mRoot);
-    lv_obj_set_size(mPeakRule1, 100, 1);
+    lv_obj_set_size(mPeakRule1, 116, 1);
     lv_obj_set_style_border_width(mPeakRule1, 0, 0);
     lv_obj_set_style_radius(mPeakRule1, 0, 0);
     mPeakRule2 = lv_obj_create(mRoot);
-    lv_obj_set_size(mPeakRule2, 100, 1);
+    lv_obj_set_size(mPeakRule2, 116, 1);
     lv_obj_set_style_border_width(mPeakRule2, 0, 0);
     lv_obj_set_style_radius(mPeakRule2, 0, 0);
 
@@ -439,24 +444,49 @@ void FaceScreen::render()
             lv_obj_set_style_bg_opa(mBattSegs[i], LV_OPA_COVER, 0);
         }
     }
-    setHidden(mPeakDot1, !(isPeak && cfg.slotLeft != FaceConfig::SlotMetric::None));
-    setHidden(mPeakDot2, !(isPeak && cfg.slotBottom != FaceConfig::SlotMetric::None));
-    setHidden(mPeakDot3, !(isPeak && cfg.slotRight != FaceConfig::SlotMetric::None));
+    auto applyPeakMarker = [&](FaceConfig::SlotMetric metric,
+                               lv_obj_t*              dot,
+                               lv_obj_t*              icon,
+                               uint32_t               color,
+                               int32_t                rowY) {
+        const bool hasMetric = isPeak && (metric != FaceConfig::SlotMetric::None);
+        const lv_image_dsc_t* dsc = hasMetric ? PeakIcons::iconForMetric(metric) : nullptr;
+        const bool showIcon = hasMetric && cfg.peakIcons && (dsc != nullptr);
+        const bool showDot  = hasMetric && !showIcon;
+
+        setHidden(icon, !showIcon);
+        setHidden(dot, !showDot);
+
+        if (showIcon) {
+            lv_image_set_src(icon, dsc);
+            lv_obj_align(icon, LV_ALIGN_TOP_LEFT, 64, rowY + 3);
+            lv_obj_set_style_image_recolor(icon, lv_color_hex(color), 0);
+            lv_obj_set_style_image_recolor_opa(icon, LV_OPA_COVER, 0);
+        }
+        if (showDot) {
+            lv_obj_align(dot, LV_ALIGN_TOP_LEFT, 68, rowY + 7);
+            lv_obj_set_style_bg_color(dot, lv_color_hex(color), 0);
+            lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
+        }
+    };
+
+    applyPeakMarker(cfg.slotLeft, mPeakDot1, mPeakIcon1, accent, 127);
+    applyPeakMarker(cfg.slotBottom, mPeakDot2, mPeakIcon2, secondary, 157);
+    applyPeakMarker(cfg.slotRight, mPeakDot3, mPeakIcon3, accent, 187);
+
     setHidden(mPeakRule1, !isPeak);
     setHidden(mPeakRule2, !isPeak);
     if (isPeak) {
-        lv_obj_set_style_bg_color(mPeakDot1, lv_color_hex(accent), 0);
-        lv_obj_set_style_bg_opa(mPeakDot1, LV_OPA_COVER, 0);
-        lv_obj_set_style_bg_color(mPeakDot2, lv_color_hex(secondary), 0);
-        lv_obj_set_style_bg_opa(mPeakDot2, LV_OPA_COVER, 0);
-        lv_obj_set_style_bg_color(mPeakDot3, lv_color_hex(accent), 0);
-        lv_obj_set_style_bg_opa(mPeakDot3, LV_OPA_COVER, 0);
-
         lv_obj_set_style_bg_color(mPeakRule1, lv_color_hex(track), 0);
         lv_obj_set_style_bg_opa(mPeakRule1, LV_OPA_COVER, 0);
         lv_obj_set_style_bg_color(mPeakRule2, lv_color_hex(track), 0);
         lv_obj_set_style_bg_opa(mPeakRule2, LV_OPA_COVER, 0);
     }
+
+    const lv_text_align_t slotAlign = isPeak ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_CENTER;
+    lv_obj_set_style_text_align(mSlotLeft, slotAlign, 0);
+    lv_obj_set_style_text_align(mSlotBottom, slotAlign, 0);
+    lv_obj_set_style_text_align(mSlotRight, slotAlign, 0);
 
     // Sundial solar arc & glowing sun dot (06:00 -> 20:00 daylight span)
     setHidden(mSunArc, !isSundial);
@@ -559,21 +589,18 @@ void FaceScreen::render()
         lv_obj_align(mMeridiemLabel, LV_ALIGN_TOP_MID, 0, 108);
         setHidden(mMeridiemLabel, true);
 
-        lv_obj_align(mPeakDot1, LV_ALIGN_TOP_MID, -38, 134);
-        lv_obj_set_width(mSlotLeft, 88);
-        lv_obj_align(mSlotLeft, LV_ALIGN_TOP_MID, 14, 128);
+        lv_obj_set_width(mSlotLeft, 106);
+        lv_obj_align(mSlotLeft, LV_ALIGN_TOP_LEFT, 90, 127);
 
-        lv_obj_align(mPeakRule1, LV_ALIGN_TOP_MID, 0, 151);
+        lv_obj_align(mPeakRule1, LV_ALIGN_TOP_MID, 0, 152);
 
-        lv_obj_align(mPeakDot2, LV_ALIGN_TOP_MID, -44, 163);
-        lv_obj_set_width(mSlotBottom, 96);
-        lv_obj_align(mSlotBottom, LV_ALIGN_TOP_MID, 14, 156);
+        lv_obj_set_width(mSlotBottom, 106);
+        lv_obj_align(mSlotBottom, LV_ALIGN_TOP_LEFT, 90, 155);
 
-        lv_obj_align(mPeakRule2, LV_ALIGN_TOP_MID, 0, 181);
+        lv_obj_align(mPeakRule2, LV_ALIGN_TOP_MID, 0, 183);
 
-        lv_obj_align(mPeakDot3, LV_ALIGN_TOP_MID, -44, 193);
-        lv_obj_set_width(mSlotRight, 96);
-        lv_obj_align(mSlotRight, LV_ALIGN_TOP_MID, 14, 188);
+        lv_obj_set_width(mSlotRight, 106);
+        lv_obj_align(mSlotRight, LV_ALIGN_TOP_LEFT, 90, 187);
 
         setHidden(mSlotTop, cfg.slotTop == FaceConfig::SlotMetric::None);
         setHidden(mSlotLeft, cfg.slotLeft == FaceConfig::SlotMetric::None);

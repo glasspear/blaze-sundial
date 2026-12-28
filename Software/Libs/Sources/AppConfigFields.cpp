@@ -13,6 +13,7 @@ const AppConfig::Field kFields[] = {
     AppConfig::boolField("lightTheme", false),
     AppConfig::boolField("solarPalette", false),
     AppConfig::boolField("autoTheme", false),
+    AppConfig::boolField("peakIcons", true),
     AppConfig::boolField("cuckooChime", false),
     AppConfig::intField("cuckooStartHour", 8, 0, 23),
     AppConfig::intField("cuckooEndHour", 21, 0, 23),

@@ -116,4 +116,9 @@ TEST(FaceConfigTest, ParsesPeakStyleAndSolarOptions)
     cfg.autoTheme  = false;
     cfg.lightTheme = true;
     EXPECT_TRUE(FaceConfig::effectiveLightTheme(cfg, 2));
+    EXPECT_TRUE(cfg.peakIcons);
+
+    const char* noIconsJson = R"({ "style": "peak", "peak_icons": false })";
+    ASSERT_TRUE(FaceConfig::parseJson(noIconsJson, std::strlen(noIconsJson), cfg));
+    EXPECT_FALSE(cfg.peakIcons);
 }

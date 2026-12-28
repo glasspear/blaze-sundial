@@ -118,6 +118,7 @@ PRESETS = [
             "light_theme": False,
             "solar_palette": True,
             "auto_theme": False,
+            "peak_icons": True,
             "accent": "teal",
             "show_step_arc": True,
             "show_activity_arc": True,

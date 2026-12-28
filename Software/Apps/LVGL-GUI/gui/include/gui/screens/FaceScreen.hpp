@@ -50,6 +50,9 @@ private:
     lv_obj_t* mPeakDot1    = nullptr;
     lv_obj_t* mPeakDot2    = nullptr;
     lv_obj_t* mPeakDot3    = nullptr;
+    lv_obj_t* mPeakIcon1   = nullptr;
+    lv_obj_t* mPeakIcon2   = nullptr;
+    lv_obj_t* mPeakIcon3   = nullptr;
     lv_obj_t* mPeakRule1   = nullptr;
     lv_obj_t* mPeakRule2   = nullptr;
 

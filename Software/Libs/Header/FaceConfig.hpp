@@ -59,6 +59,7 @@ struct Config
     bool       lightTheme      = false;
     bool       solarPalette    = false;
     bool       autoTheme       = false;
+    bool       peakIcons       = true;
     Accent     accent          = Accent::Amber;
     bool       showStepArc     = true;
     bool       showActivityArc = true;
@@ -87,7 +88,7 @@ struct Config
     {
         return style == o.style && lightTheme == o.lightTheme &&
                solarPalette == o.solarPalette && autoTheme == o.autoTheme &&
-               accent == o.accent &&
+               peakIcons == o.peakIcons && accent == o.accent &&
                showStepArc == o.showStepArc && showActivityArc == o.showActivityArc &&
                hrEnabled == o.hrEnabled && cuckooChime == o.cuckooChime &&
                cuckooVibrate == o.cuckooVibrate && cuckooStartHour == o.cuckooStartHour &&
