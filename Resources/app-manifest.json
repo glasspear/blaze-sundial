@@ -5,8 +5,8 @@
   ],
   "name": "Blaze Sundial",
   "icon": "Resources/icon_60x60.png",
-  "binary": "BlazeSundial_0.2.4.uapp",
-  "appVersion": "0.2.4",
+  "binary": "BlazeSundial_0.2.5.uapp",
+  "appVersion": "0.2.5",
   "minKernelVersion": "1.4.0",
   "requiredHardware": [
     "HR"
