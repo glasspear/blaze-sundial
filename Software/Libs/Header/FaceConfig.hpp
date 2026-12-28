@@ -17,9 +17,19 @@ inline constexpr size_t      kMaxJsonBytes = 2048;
 enum class Style : uint8_t
 {
     Sundial = 0,
+    Peak,
     Minimal,
     Trail,
     Analog
+};
+
+enum class SolarPhase : uint8_t
+{
+    Dawn = 0,
+    Morning,
+    Midday,
+    Sunset,
+    Night
 };
 
 enum class Accent : uint8_t
@@ -47,6 +57,8 @@ struct Config
 {
     Style      style           = Style::Sundial;
     bool       lightTheme      = false;
+    bool       solarPalette    = false;
+    bool       autoTheme       = false;
     Accent     accent          = Accent::Amber;
     bool       showStepArc     = true;
     bool       showActivityArc = true;
@@ -73,7 +85,9 @@ struct Config
 
     bool operator==(const Config& o) const
     {
-        return style == o.style && lightTheme == o.lightTheme && accent == o.accent &&
+        return style == o.style && lightTheme == o.lightTheme &&
+               solarPalette == o.solarPalette && autoTheme == o.autoTheme &&
+               accent == o.accent &&
                showStepArc == o.showStepArc && showActivityArc == o.showActivityArc &&
                hrEnabled == o.hrEnabled && cuckooChime == o.cuckooChime &&
                cuckooVibrate == o.cuckooVibrate && cuckooStartHour == o.cuckooStartHour &&
@@ -94,6 +108,33 @@ SlotMetric slotFromString(const char* s, SlotMetric fallback = SlotMetric::None)
 
 bool parseJson(const char* data, size_t len, Config& out);
 bool loadFromFileSystem(SDK::Interface::IFileSystem& fs, Config& out);
+
+/// Returns the solar color phase for a local hour (0-23).
+inline SolarPhase solarPhaseForHour(uint8_t hour)
+{
+    if (hour >= 5 && hour <= 7) {
+        return SolarPhase::Dawn;
+    }
+    if (hour >= 8 && hour <= 11) {
+        return SolarPhase::Morning;
+    }
+    if (hour >= 12 && hour <= 16) {
+        return SolarPhase::Midday;
+    }
+    if (hour >= 17 && hour <= 19) {
+        return SolarPhase::Sunset;
+    }
+    return SolarPhase::Night;
+}
+
+/// Returns true when light theme should render (respects autoTheme 07:00-19:00).
+inline bool effectiveLightTheme(const Config& cfg, uint8_t hour)
+{
+    if (cfg.autoTheme) {
+        return hour >= 7 && hour < 19;
+    }
+    return cfg.lightTheme;
+}
 
 /// Returns true if the classic hourly cuckoo chime should fire at (hour, minute).
 /// Supports normal daytime windows (start <= end) and wrap-around windows (start > end).

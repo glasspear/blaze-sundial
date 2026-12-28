@@ -19,6 +19,12 @@ const char* kMonNames[] = {
     "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
 };
 
+struct Palette
+{
+    uint32_t primary;
+    uint32_t secondary;
+};
+
 uint32_t resolveAccent(FaceConfig::Accent accent, bool lightTheme)
 {
     switch (accent) {
@@ -36,6 +42,52 @@ uint32_t resolveAccent(FaceConfig::Accent accent, bool lightTheme)
             return lightTheme ? SDK::GUI::Color::BLACK : SDK::GUI::Color::WHITE;
     }
     return SDK::GUI::Color::YELLOW_DARK;
+}
+
+Palette resolvePalette(const FaceConfig::Config& cfg, uint8_t hour, bool lightTheme)
+{
+    if (!cfg.solarPalette) {
+        return {
+            resolveAccent(cfg.accent, lightTheme),
+            lightTheme ? UnaKit::Theme::Light::Header : UnaKit::Theme::Dark::Title
+        };
+    }
+
+    const FaceConfig::SolarPhase phase = FaceConfig::solarPhaseForHour(hour);
+    switch (phase) {
+        case FaceConfig::SolarPhase::Dawn:
+            return lightTheme
+                       ? Palette { SDK::GUI::Color::CRIMSON, SDK::GUI::Color::SIENNA_DARK }
+                       : Palette { SDK::GUI::Color::SALMON, SDK::GUI::Color::YELLOW_DARK };
+        case FaceConfig::SolarPhase::Morning:
+            return lightTheme
+                       ? Palette { SDK::GUI::Color::SIENNA_DARK, SDK::GUI::Color::TEAL_DARK }
+                       : Palette { SDK::GUI::Color::YELLOW_DARK, SDK::GUI::Color::SEAFOAM };
+        case FaceConfig::SolarPhase::Midday:
+            return lightTheme
+                       ? Palette { SDK::GUI::Color::AZURE, SDK::GUI::Color::TEAL_DARK }
+                       : Palette { SDK::GUI::Color::SKY, SDK::GUI::Color::AQUA };
+        case FaceConfig::SolarPhase::Sunset:
+            return lightTheme
+                       ? Palette { SDK::GUI::Color::ORANGE_DARK, SDK::GUI::Color::PLUM }
+                       : Palette { SDK::GUI::Color::ORANGE_DARK, SDK::GUI::Color::ROSE_DARK };
+        case FaceConfig::SolarPhase::Night:
+            return lightTheme
+                       ? Palette { SDK::GUI::Color::INDIGO, SDK::GUI::Color::TEAL_BLUE }
+                       : Palette { SDK::GUI::Color::PERIWINKLE, SDK::GUI::Color::CORNFLOWER };
+    }
+    return { resolveAccent(cfg.accent, lightTheme), SDK::GUI::Color::TEAL };
+}
+
+void formatWithComma(uint32_t value, char* buf, size_t cap)
+{
+    if (value >= 1000u) {
+        const unsigned long thousands = static_cast<unsigned long>(value / 1000u);
+        const unsigned long rem       = static_cast<unsigned long>(value % 1000u);
+        std::snprintf(buf, cap, "%lu,%03lu", thousands, rem);
+    } else {
+        std::snprintf(buf, cap, "%lu", static_cast<unsigned long>(value));
+    }
 }
 
 void setHidden(lv_obj_t* obj, bool hidden)
@@ -154,6 +206,36 @@ void FaceScreen::create()
     lv_obj_set_style_border_width(mRuleBottom, 0, 0);
     lv_obj_set_style_radius(mRuleBottom, 0, 0);
 
+    // Peak stacked layout widgets
+    for (int i = 0; i < 4; ++i) {
+        mBattSegs[i] = lv_obj_create(mRoot);
+        lv_obj_set_size(mBattSegs[i], 9, 12);
+        lv_obj_set_style_radius(mBattSegs[i], 2, 0);
+        lv_obj_set_style_border_width(mBattSegs[i], 0, 0);
+        lv_obj_remove_flag(mBattSegs[i], LV_OBJ_FLAG_SCROLLABLE);
+    }
+
+    auto makeDot = [this]() {
+        lv_obj_t* dot = lv_obj_create(mRoot);
+        lv_obj_set_size(dot, 8, 8);
+        lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_border_width(dot, 0, 0);
+        lv_obj_remove_flag(dot, LV_OBJ_FLAG_SCROLLABLE);
+        return dot;
+    };
+    mPeakDot1 = makeDot();
+    mPeakDot2 = makeDot();
+    mPeakDot3 = makeDot();
+
+    mPeakRule1 = lv_obj_create(mRoot);
+    lv_obj_set_size(mPeakRule1, 100, 1);
+    lv_obj_set_style_border_width(mPeakRule1, 0, 0);
+    lv_obj_set_style_radius(mPeakRule1, 0, 0);
+    mPeakRule2 = lv_obj_create(mRoot);
+    lv_obj_set_size(mPeakRule2, 100, 1);
+    lv_obj_set_style_border_width(mPeakRule2, 0, 0);
+    lv_obj_set_style_radius(mPeakRule2, 0, 0);
+
     // Digital time
     mTimeLabel     = makeLabel(mRoot, &poppins_semibold_60, LV_TEXT_ALIGN_CENTER);
     mMeridiemLabel = makeLabel(mRoot, &poppins_regular_14, LV_TEXT_ALIGN_CENTER);
@@ -197,7 +279,7 @@ void FaceScreen::formatSlot(FaceConfig::SlotMetric metric, char* buf, size_t cap
             break;
         }
         case FaceConfig::SlotMetric::Steps:
-            std::snprintf(buf, cap, "%lu", static_cast<unsigned long>(mModel.steps()));
+            formatWithComma(mModel.steps(), buf, cap);
             break;
         case FaceConfig::SlotMetric::ActiveMin:
             std::snprintf(buf, cap, "%lu MIN",
@@ -228,17 +310,25 @@ void FaceScreen::render()
         return;
     }
 
-    const FaceConfig::Config& cfg   = mModel.config();
-    const bool                light = cfg.lightTheme;
+    const FaceConfig::Config& cfg     = mModel.config();
+    const bool                light   = FaceConfig::effectiveLightTheme(cfg, mModel.hour());
+    const Palette             pal     = resolvePalette(cfg, mModel.hour(), light);
 
-    const uint32_t bg     = light ? UnaKit::Theme::Light::Bg : UnaKit::Theme::Dark::Bg;
-    const uint32_t fg     = light ? UnaKit::Theme::Light::TextPrimary : UnaKit::Theme::Dark::TextPrimary;
-    const uint32_t muted  = light ? UnaKit::Theme::Light::TextMuted : UnaKit::Theme::Dark::TextMuted;
-    const uint32_t track  = light ? UnaKit::Theme::Light::Track : UnaKit::Theme::Dark::Track;
-    const uint32_t accent = resolveAccent(cfg.accent, light);
+    const uint32_t bg        = light ? UnaKit::Theme::Light::Bg : UnaKit::Theme::Dark::Bg;
+    const uint32_t fg        = light ? UnaKit::Theme::Light::TextPrimary : UnaKit::Theme::Dark::TextPrimary;
+    const uint32_t muted     = light ? UnaKit::Theme::Light::TextMuted : UnaKit::Theme::Dark::TextMuted;
+    const uint32_t track     = light ? UnaKit::Theme::Light::Track : UnaKit::Theme::Dark::Track;
+    const uint32_t accent    = pal.primary;
+    const uint32_t secondary = pal.secondary;
 
     lv_obj_set_style_bg_color(mRoot, lv_color_hex(bg), 0);
     lv_obj_set_style_bg_opa(mRoot, LV_OPA_COVER, 0);
+
+    const bool isSundial = (cfg.style == FaceConfig::Style::Sundial);
+    const bool isPeak    = (cfg.style == FaceConfig::Style::Peak);
+    const bool isMinimal = (cfg.style == FaceConfig::Style::Minimal);
+    const bool isTrail   = (cfg.style == FaceConfig::Style::Trail);
+    const bool isAnalog  = (cfg.style == FaceConfig::Style::Analog);
 
     // Goal arcs progress (0..100)
     const int32_t stepPct = (mModel.stepsGoal() > 0)
@@ -248,19 +338,27 @@ void FaceScreen::render()
                                 ? static_cast<int32_t>((mModel.activityMinutes() * 100u) / mModel.activityGoal())
                                 : 0;
 
-    const bool showArcs = (cfg.style != FaceConfig::Style::Minimal);
+    const bool    showArcs = !isMinimal;
+    const int32_t arcSize  = isPeak ? 228 : 232;
+    const int32_t arcWidth = isPeak ? 9 : 5;
     setHidden(mStepArc, !(showArcs && cfg.showStepArc));
     setHidden(mActivityArc, !(showArcs && cfg.showActivityArc));
 
+    lv_obj_set_size(mStepArc, arcSize, arcSize);
+    lv_obj_center(mStepArc);
+    lv_obj_set_style_arc_width(mStepArc, arcWidth, LV_PART_MAIN);
+    lv_obj_set_style_arc_width(mStepArc, arcWidth, LV_PART_INDICATOR);
     lv_arc_set_value(mStepArc, (stepPct > 100) ? 100 : stepPct);
     lv_obj_set_style_arc_color(mStepArc, lv_color_hex(track), LV_PART_MAIN);
     lv_obj_set_style_arc_color(mStepArc, lv_color_hex(accent), LV_PART_INDICATOR);
 
+    lv_obj_set_size(mActivityArc, arcSize, arcSize);
+    lv_obj_center(mActivityArc);
+    lv_obj_set_style_arc_width(mActivityArc, arcWidth, LV_PART_MAIN);
+    lv_obj_set_style_arc_width(mActivityArc, arcWidth, LV_PART_INDICATOR);
     lv_arc_set_value(mActivityArc, (actPct > 100) ? 100 : actPct);
     lv_obj_set_style_arc_color(mActivityArc, lv_color_hex(track), LV_PART_MAIN);
-    lv_obj_set_style_arc_color(mActivityArc,
-                               lv_color_hex(light ? UnaKit::Theme::Light::Header : UnaKit::Theme::Dark::Title),
-                               LV_PART_INDICATOR);
+    lv_obj_set_style_arc_color(mActivityArc, lv_color_hex(secondary), LV_PART_INDICATOR);
 
     // Format clock time
     uint8_t dispHour = mModel.hour();
@@ -273,7 +371,15 @@ void FaceScreen::render()
         }
     }
     char timeBuf[16];
-    if (mModel.is12h()) {
+    if (isPeak) {
+        if (mModel.is12h()) {
+            std::snprintf(timeBuf, sizeof(timeBuf), "%u%02u",
+                          static_cast<unsigned>(dispHour), static_cast<unsigned>(mModel.minute()));
+        } else {
+            std::snprintf(timeBuf, sizeof(timeBuf), "%02u%02u",
+                          static_cast<unsigned>(dispHour), static_cast<unsigned>(mModel.minute()));
+        }
+    } else if (mModel.is12h()) {
         std::snprintf(timeBuf, sizeof(timeBuf), "%u:%02u",
                       static_cast<unsigned>(dispHour), static_cast<unsigned>(mModel.minute()));
     } else {
@@ -310,13 +416,47 @@ void FaceScreen::render()
     lv_obj_set_style_text_color(mSlotTop, lv_color_hex(muted), 0);
     lv_obj_set_style_text_color(mSlotLeft, lv_color_hex(fg), 0);
     lv_obj_set_style_text_color(mSlotRight, lv_color_hex(fg), 0);
-    lv_obj_set_style_text_color(mSlotBottom, lv_color_hex(accent), 0);
+    lv_obj_set_style_text_color(mSlotBottom, lv_color_hex(isPeak ? fg : accent), 0);
     lv_obj_set_style_text_color(mSlotSub, lv_color_hex(muted), 0);
 
-    const bool isSundial = (cfg.style == FaceConfig::Style::Sundial);
-    const bool isMinimal = (cfg.style == FaceConfig::Style::Minimal);
-    const bool isTrail   = (cfg.style == FaceConfig::Style::Trail);
-    const bool isAnalog  = (cfg.style == FaceConfig::Style::Analog);
+    // Peak 4-segment battery bar & stacked dividers/dots
+    const bool showBattBar = isPeak && (cfg.slotSub == FaceConfig::SlotMetric::Battery);
+    const int  litSegs     = (mModel.battery() == 0)
+                                 ? 0
+                                 : ((mModel.battery() >= 76) ? 4
+                                    : (mModel.battery() >= 51) ? 3
+                                    : (mModel.battery() >= 26) ? 2 : 1);
+    const uint32_t battOn  = (mModel.battery() <= 20)
+                                 ? SDK::GUI::Color::RED
+                                 : SDK::GUI::Color::GREEN;
+    for (int i = 0; i < 4; ++i) {
+        setHidden(mBattSegs[i], !showBattBar);
+        if (showBattBar) {
+            const int32_t xOff = -18 + i * 12;
+            lv_obj_align(mBattSegs[i], LV_ALIGN_TOP_MID, xOff, 18);
+            lv_obj_set_style_bg_color(mBattSegs[i],
+                                      lv_color_hex((i < litSegs) ? battOn : track), 0);
+            lv_obj_set_style_bg_opa(mBattSegs[i], LV_OPA_COVER, 0);
+        }
+    }
+    setHidden(mPeakDot1, !(isPeak && cfg.slotLeft != FaceConfig::SlotMetric::None));
+    setHidden(mPeakDot2, !(isPeak && cfg.slotBottom != FaceConfig::SlotMetric::None));
+    setHidden(mPeakDot3, !(isPeak && cfg.slotRight != FaceConfig::SlotMetric::None));
+    setHidden(mPeakRule1, !isPeak);
+    setHidden(mPeakRule2, !isPeak);
+    if (isPeak) {
+        lv_obj_set_style_bg_color(mPeakDot1, lv_color_hex(accent), 0);
+        lv_obj_set_style_bg_opa(mPeakDot1, LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_color(mPeakDot2, lv_color_hex(secondary), 0);
+        lv_obj_set_style_bg_opa(mPeakDot2, LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_color(mPeakDot3, lv_color_hex(accent), 0);
+        lv_obj_set_style_bg_opa(mPeakDot3, LV_OPA_COVER, 0);
+
+        lv_obj_set_style_bg_color(mPeakRule1, lv_color_hex(track), 0);
+        lv_obj_set_style_bg_opa(mPeakRule1, LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_color(mPeakRule2, lv_color_hex(track), 0);
+        lv_obj_set_style_bg_opa(mPeakRule2, LV_OPA_COVER, 0);
+    }
 
     // Sundial solar arc & glowing sun dot (06:00 -> 20:00 daylight span)
     setHidden(mSunArc, !isSundial);
@@ -412,6 +552,34 @@ void FaceScreen::render()
         setHidden(mSlotRight, cfg.slotRight == FaceConfig::SlotMetric::None);
         setHidden(mSlotBottom, cfg.slotBottom == FaceConfig::SlotMetric::None);
         setHidden(mSlotSub, cfg.slotSub == FaceConfig::SlotMetric::None && !cfg.cuckooChime);
+    } else if (isPeak) {
+        lv_obj_set_width(mSlotTop, 140);
+        lv_obj_align(mSlotTop, LV_ALIGN_TOP_MID, 0, 36);
+        lv_obj_align(mTimeLabel, LV_ALIGN_TOP_MID, 0, 54);
+        lv_obj_align(mMeridiemLabel, LV_ALIGN_TOP_MID, 0, 108);
+        setHidden(mMeridiemLabel, true);
+
+        lv_obj_align(mPeakDot1, LV_ALIGN_TOP_MID, -38, 134);
+        lv_obj_set_width(mSlotLeft, 88);
+        lv_obj_align(mSlotLeft, LV_ALIGN_TOP_MID, 14, 128);
+
+        lv_obj_align(mPeakRule1, LV_ALIGN_TOP_MID, 0, 151);
+
+        lv_obj_align(mPeakDot2, LV_ALIGN_TOP_MID, -44, 163);
+        lv_obj_set_width(mSlotBottom, 96);
+        lv_obj_align(mSlotBottom, LV_ALIGN_TOP_MID, 14, 156);
+
+        lv_obj_align(mPeakRule2, LV_ALIGN_TOP_MID, 0, 181);
+
+        lv_obj_align(mPeakDot3, LV_ALIGN_TOP_MID, -44, 193);
+        lv_obj_set_width(mSlotRight, 96);
+        lv_obj_align(mSlotRight, LV_ALIGN_TOP_MID, 14, 188);
+
+        setHidden(mSlotTop, cfg.slotTop == FaceConfig::SlotMetric::None);
+        setHidden(mSlotLeft, cfg.slotLeft == FaceConfig::SlotMetric::None);
+        setHidden(mSlotBottom, cfg.slotBottom == FaceConfig::SlotMetric::None);
+        setHidden(mSlotRight, cfg.slotRight == FaceConfig::SlotMetric::None);
+        setHidden(mSlotSub, true);
     } else if (isMinimal) {
         lv_obj_set_width(mSlotTop, 140);
         lv_obj_align(mSlotTop, LV_ALIGN_TOP_MID, 0, 56);

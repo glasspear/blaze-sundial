@@ -225,6 +225,9 @@ Style styleFromString(const char* s, Style fallback)
     if (eqIgnoreCase(s, "sundial")) {
         return Style::Sundial;
     }
+    if (eqIgnoreCase(s, "peak")) {
+        return Style::Peak;
+    }
     if (eqIgnoreCase(s, "minimal")) {
         return Style::Minimal;
     }
@@ -332,6 +335,20 @@ bool parseJson(const char* data, size_t len, Config& out)
             bool b = cfg.lightTheme;
             if (cur.readBool(b)) {
                 cfg.lightTheme = b;
+            } else {
+                cur.skipValue();
+            }
+        } else if (eqIgnoreCase(key, "solar_palette") || eqIgnoreCase(key, "solarPalette")) {
+            bool b = cfg.solarPalette;
+            if (cur.readBool(b)) {
+                cfg.solarPalette = b;
+            } else {
+                cur.skipValue();
+            }
+        } else if (eqIgnoreCase(key, "auto_theme") || eqIgnoreCase(key, "autoTheme")) {
+            bool b = cfg.autoTheme;
+            if (cur.readBool(b)) {
+                cfg.autoTheme = b;
             } else {
                 cur.skipValue();
             }

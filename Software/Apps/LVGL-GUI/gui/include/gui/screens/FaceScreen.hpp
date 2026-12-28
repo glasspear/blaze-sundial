@@ -45,6 +45,14 @@ private:
     lv_point_precise_t mMinPts[2]  = {};
     lv_obj_t*        mCenterHub = nullptr;
 
+    // Peak stacked layout elements
+    lv_obj_t* mBattSegs[4] = {};
+    lv_obj_t* mPeakDot1    = nullptr;
+    lv_obj_t* mPeakDot2    = nullptr;
+    lv_obj_t* mPeakDot3    = nullptr;
+    lv_obj_t* mPeakRule1   = nullptr;
+    lv_obj_t* mPeakRule2   = nullptr;
+
     // Complication slots
     lv_obj_t* mSlotTop    = nullptr;
     lv_obj_t* mSlotLeft   = nullptr;

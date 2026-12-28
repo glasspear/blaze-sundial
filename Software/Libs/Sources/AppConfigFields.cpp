@@ -9,8 +9,10 @@ using SDK::AppConfig;
 [[maybe_unused]] static constexpr const char* kConfigFileLiteral = "app_config.json";
 
 const AppConfig::Field kFields[] = {
-    AppConfig::stringField("faceStyle", "sundial", 5, 10),
+    AppConfig::stringField("faceStyle", "sundial", 4, 10),
     AppConfig::boolField("lightTheme", false),
+    AppConfig::boolField("solarPalette", false),
+    AppConfig::boolField("autoTheme", false),
     AppConfig::boolField("cuckooChime", false),
     AppConfig::intField("cuckooStartHour", 8, 0, 23),
     AppConfig::intField("cuckooEndHour", 21, 0, 23),

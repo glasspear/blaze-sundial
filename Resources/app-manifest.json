@@ -5,13 +5,13 @@
   ],
   "name": "Blaze Sundial",
   "icon": "Resources/icon_60x60.png",
-  "binary": "BlazeSundial_0.1.0.uapp",
-  "appVersion": "0.1.0",
+  "binary": "BlazeSundial_0.2.0.uapp",
+  "appVersion": "0.2.0",
   "minKernelVersion": "1.4.0",
   "requiredHardware": [
     "HR"
   ],
-  "description": "Data-driven watch face with four styles (sundial, minimal, trail, analog), dark and daylight paper themes, customizable complication slots, guarded heart-rate sensor use, and an optional hourly classic cuckoo chime. Works standalone or paired with Blaze desktop.",
+  "description": "Data-driven watch face with five styles (sundial, peak, minimal, trail, analog), dark and daylight paper themes, optional time-of-day solar palette and auto day/night theme, customizable data fields, guarded heart-rate sensor use, and an optional hourly cuckoo chime. Works standalone or paired with Blaze desktop.",
   "id": "496A28ADB1C8A978",
   "stravaExport": false,
   "supportsLaps": false,
@@ -28,18 +28,32 @@
       "id": "faceStyle",
       "type": "string",
       "label": "Clock style",
-      "description": "sundial, minimal, trail, or analog.",
+      "description": "sundial, peak, minimal, trail, or analog.",
       "default": "sundial",
-      "minLength": 5,
+      "minLength": 4,
       "maxLength": 10,
-      "pattern": "(sundial|minimal|trail|analog)",
-      "validationMessage": "Use sundial, minimal, trail, or analog."
+      "pattern": "(sundial|peak|minimal|trail|analog)",
+      "validationMessage": "Use sundial, peak, minimal, trail, or analog."
     },
     {
       "id": "lightTheme",
       "type": "bool",
       "label": "Daylight paper theme",
       "description": "Use high-contrast light dial instead of dark background.",
+      "default": false
+    },
+    {
+      "id": "solarPalette",
+      "type": "bool",
+      "label": "Time-of-day colors",
+      "description": "Shift accent colors through dawn, morning, midday, sunset, and night.",
+      "default": false
+    },
+    {
+      "id": "autoTheme",
+      "type": "bool",
+      "label": "Auto day/night theme",
+      "description": "Switch to daylight paper from 07:00 to 19:00 and dark at night.",
       "default": false
     },
     {

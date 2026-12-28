@@ -110,6 +110,31 @@ PRESETS = [
             },
         },
     ),
+    (
+        "05_peak_stacked",
+        {
+            "schema_version": 1,
+            "style": "peak",
+            "light_theme": False,
+            "solar_palette": True,
+            "auto_theme": False,
+            "accent": "teal",
+            "show_step_arc": True,
+            "show_activity_arc": True,
+            "hr_enabled": True,
+            "cuckoo_chime": False,
+            "cuckoo_vibrate": False,
+            "cuckoo_start_hour": 8,
+            "cuckoo_end_hour": 21,
+            "slots": {
+                "top": "date",
+                "left": "steps",
+                "right": "hr",
+                "bottom": "active_min",
+                "sub": "battery",
+            },
+        },
+    ),
 ]
 
 

@@ -229,6 +229,8 @@ void Service::reloadConfig()
     mAppConfig.getString("faceStyle", styleStr, sizeof(styleStr));
     next.style           = FaceConfig::styleFromString(styleStr, next.style);
     next.lightTheme      = mAppConfig.getBool("lightTheme");
+    next.solarPalette    = mAppConfig.getBool("solarPalette");
+    next.autoTheme       = mAppConfig.getBool("autoTheme");
     next.cuckooChime     = mAppConfig.getBool("cuckooChime");
     const int32_t sHour  = mAppConfig.getInt("cuckooStartHour");
     const int32_t eHour  = mAppConfig.getInt("cuckooEndHour");

@@ -72,3 +72,48 @@ TEST(FaceConfigTest, CuckooChimeRespectsWindowAndDeduplicates)
     cfg.cuckooChime = false;
     EXPECT_FALSE(FaceConfig::shouldTriggerCuckoo(12, 0, -1, cfg));
 }
+
+TEST(FaceConfigTest, ParsesPeakStyleAndSolarOptions)
+{
+    const char* json = R"({
+        "style": "peak",
+        "solar_palette": true,
+        "auto_theme": true,
+        "light_theme": false,
+        "slots": {
+            "top": "date",
+            "left": "steps",
+            "bottom": "active_min",
+            "right": "hr",
+            "sub": "battery"
+        }
+    })";
+
+    FaceConfig::Config cfg;
+    ASSERT_TRUE(FaceConfig::parseJson(json, std::strlen(json), cfg));
+    EXPECT_EQ(cfg.style, FaceConfig::Style::Peak);
+    EXPECT_TRUE(cfg.solarPalette);
+    EXPECT_TRUE(cfg.autoTheme);
+    EXPECT_FALSE(cfg.lightTheme);
+    EXPECT_EQ(cfg.slotSub, FaceConfig::SlotMetric::Battery);
+
+    EXPECT_EQ(FaceConfig::solarPhaseForHour(4), FaceConfig::SolarPhase::Night);
+    EXPECT_EQ(FaceConfig::solarPhaseForHour(5), FaceConfig::SolarPhase::Dawn);
+    EXPECT_EQ(FaceConfig::solarPhaseForHour(7), FaceConfig::SolarPhase::Dawn);
+    EXPECT_EQ(FaceConfig::solarPhaseForHour(8), FaceConfig::SolarPhase::Morning);
+    EXPECT_EQ(FaceConfig::solarPhaseForHour(11), FaceConfig::SolarPhase::Morning);
+    EXPECT_EQ(FaceConfig::solarPhaseForHour(12), FaceConfig::SolarPhase::Midday);
+    EXPECT_EQ(FaceConfig::solarPhaseForHour(16), FaceConfig::SolarPhase::Midday);
+    EXPECT_EQ(FaceConfig::solarPhaseForHour(17), FaceConfig::SolarPhase::Sunset);
+    EXPECT_EQ(FaceConfig::solarPhaseForHour(19), FaceConfig::SolarPhase::Sunset);
+    EXPECT_EQ(FaceConfig::solarPhaseForHour(20), FaceConfig::SolarPhase::Night);
+
+    EXPECT_FALSE(FaceConfig::effectiveLightTheme(cfg, 6));
+    EXPECT_TRUE(FaceConfig::effectiveLightTheme(cfg, 7));
+    EXPECT_TRUE(FaceConfig::effectiveLightTheme(cfg, 18));
+    EXPECT_FALSE(FaceConfig::effectiveLightTheme(cfg, 19));
+
+    cfg.autoTheme  = false;
+    cfg.lightTheme = true;
+    EXPECT_TRUE(FaceConfig::effectiveLightTheme(cfg, 2));
+}
