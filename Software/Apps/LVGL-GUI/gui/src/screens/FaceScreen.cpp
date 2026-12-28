@@ -602,11 +602,15 @@ void FaceScreen::render()
         lv_obj_set_width(mSlotRight, 106);
         lv_obj_align(mSlotRight, LV_ALIGN_TOP_LEFT, 90, 187);
 
+        lv_obj_set_width(mSlotSub, 100);
+        lv_obj_align(mSlotSub, LV_ALIGN_TOP_MID, 0, 16);
+
         setHidden(mSlotTop, cfg.slotTop == FaceConfig::SlotMetric::None);
         setHidden(mSlotLeft, cfg.slotLeft == FaceConfig::SlotMetric::None);
         setHidden(mSlotBottom, cfg.slotBottom == FaceConfig::SlotMetric::None);
         setHidden(mSlotRight, cfg.slotRight == FaceConfig::SlotMetric::None);
-        setHidden(mSlotSub, true);
+        setHidden(mSlotSub, cfg.slotSub == FaceConfig::SlotMetric::None ||
+                                cfg.slotSub == FaceConfig::SlotMetric::Battery);
     } else if (isMinimal) {
         lv_obj_set_width(mSlotTop, 140);
         lv_obj_align(mSlotTop, LV_ALIGN_TOP_MID, 0, 56);
