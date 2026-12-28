@@ -112,8 +112,8 @@ void Service::run()
 
         if ((mKernel.sys.getTimeMs() - mSettingsAt) >= kSettingsPollMs) {
             refreshSystemSettings();
-            reloadConfig();
         }
+        reloadConfig();
 
         if (!guiStarted) {
             const uint32_t elapsed = mKernel.sys.getTimeMs() - startTime;
@@ -255,26 +255,15 @@ void Service::reloadConfig()
 {
     FaceConfig::Config next;
 
-    // Construct a fresh AppConfig so phone edits arriving over BLE are re-read from disk.
+    // Layer 1: Blaze Desktop base (slots, accent, arcs, and desktop defaults).
+    FaceConfig::loadFromFileSystem(mKernel.fs, next);
+
+    // Layer 2: Fresh phone companion app_config.json (re-read every tick so BLE edits
+    // take effect cleanly without relying on FAT timestamps). Blaze Desktop mirrors
+    // shared keys to app_config.json when syncing over USB.
     SDK::AppConfig appCfg(mKernel, SundialConfig::kFileName, SundialConfig::kFields,
                           SundialConfig::kFieldCount);
-
-    SDK::Interface::IFileSystem::ObjectInfo appInfo {};
-    SDK::Interface::IFileSystem::ObjectInfo faceInfo {};
-    const bool hasAppInfo  = appCfg.isLoaded() && mKernel.fs.objectInfo(SundialConfig::kFileName, appInfo);
-    const bool hasFaceInfo = mKernel.fs.exist(FaceConfig::kFaceJsonPath) &&
-                             mKernel.fs.objectInfo(FaceConfig::kFaceJsonPath, faceInfo);
-
-    // Let whichever file was modified more recently win for shared keys while preserving
-    // desktop-only fields (slots, accent, arcs) from face.json.
-    const bool desktopWins =
-        hasFaceInfo && (!appCfg.isLoaded() || (hasAppInfo && faceInfo.utc > appInfo.utc));
-
-    if (desktopWins) {
-        applyAppConfig(appCfg, next);
-        FaceConfig::loadFromFileSystem(mKernel.fs, next);
-    } else {
-        FaceConfig::loadFromFileSystem(mKernel.fs, next);
+    if (appCfg.isLoaded()) {
         applyAppConfig(appCfg, next);
     }
 
