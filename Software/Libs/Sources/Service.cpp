@@ -66,7 +66,6 @@ uint32_t msToNextMinute(const std::tm& local)
 
 Service::Service(SDK::Kernel& kernel)
     : mKernel(kernel)
-    , mAppConfig(kernel, SundialConfig::kFileName, SundialConfig::kFields, SundialConfig::kFieldCount)
     , mBatterySensor(SDK::Sensor::Type::BATTERY_LEVEL)
     , mStepSensor(SDK::Sensor::Type::STEP_COUNTER_DAILY)
     , mActivitySensor(SDK::Sensor::Type::ACTIVITY_TIME_DAILY)
@@ -220,26 +219,64 @@ void Service::syncHeartRateSubscription()
     }
 }
 
+void applyAppConfig(const SDK::AppConfig& appCfg, FaceConfig::Config& cfg)
+{
+    if (appCfg.has("faceStyle")) {
+        char styleStr[16] = {};
+        appCfg.getString("faceStyle", styleStr, sizeof(styleStr));
+        cfg.style = FaceConfig::styleFromString(styleStr, cfg.style);
+    }
+    if (appCfg.has("lightTheme")) {
+        cfg.lightTheme = appCfg.getBool("lightTheme");
+    }
+    if (appCfg.has("solarPalette")) {
+        cfg.solarPalette = appCfg.getBool("solarPalette");
+    }
+    if (appCfg.has("autoTheme")) {
+        cfg.autoTheme = appCfg.getBool("autoTheme");
+    }
+    if (appCfg.has("peakIcons")) {
+        cfg.peakIcons = appCfg.getBool("peakIcons");
+    }
+    if (appCfg.has("cuckooChime")) {
+        cfg.cuckooChime = appCfg.getBool("cuckooChime");
+    }
+    if (appCfg.has("cuckooStartHour")) {
+        const int32_t sHour = appCfg.getInt("cuckooStartHour");
+        cfg.cuckooStartHour = (sHour < 0) ? 0 : (sHour > 23 ? 23 : static_cast<uint8_t>(sHour));
+    }
+    if (appCfg.has("cuckooEndHour")) {
+        const int32_t eHour = appCfg.getInt("cuckooEndHour");
+        cfg.cuckooEndHour   = (eHour < 0) ? 0 : (eHour > 23 ? 23 : static_cast<uint8_t>(eHour));
+    }
+}
+
 void Service::reloadConfig()
 {
     FaceConfig::Config next;
 
-    // Layer 1: Phone companion app_config.json (if present)
-    char styleStr[16] = {};
-    mAppConfig.getString("faceStyle", styleStr, sizeof(styleStr));
-    next.style           = FaceConfig::styleFromString(styleStr, next.style);
-    next.lightTheme      = mAppConfig.getBool("lightTheme");
-    next.solarPalette    = mAppConfig.getBool("solarPalette");
-    next.autoTheme       = mAppConfig.getBool("autoTheme");
-    next.peakIcons       = mAppConfig.getBool("peakIcons");
-    next.cuckooChime     = mAppConfig.getBool("cuckooChime");
-    const int32_t sHour  = mAppConfig.getInt("cuckooStartHour");
-    const int32_t eHour  = mAppConfig.getInt("cuckooEndHour");
-    next.cuckooStartHour = (sHour < 0) ? 0 : (sHour > 23 ? 23 : static_cast<uint8_t>(sHour));
-    next.cuckooEndHour   = (eHour < 0) ? 0 : (eHour > 23 ? 23 : static_cast<uint8_t>(eHour));
+    // Construct a fresh AppConfig so phone edits arriving over BLE are re-read from disk.
+    SDK::AppConfig appCfg(mKernel, SundialConfig::kFileName, SundialConfig::kFields,
+                          SundialConfig::kFieldCount);
 
-    // Layer 2: Blaze Desktop Watch Face Designer ../SharedData/face.json (overrides)
-    FaceConfig::loadFromFileSystem(mKernel.fs, next);
+    SDK::Interface::IFileSystem::ObjectInfo appInfo {};
+    SDK::Interface::IFileSystem::ObjectInfo faceInfo {};
+    const bool hasAppInfo  = appCfg.isLoaded() && mKernel.fs.objectInfo(SundialConfig::kFileName, appInfo);
+    const bool hasFaceInfo = mKernel.fs.exist(FaceConfig::kFaceJsonPath) &&
+                             mKernel.fs.objectInfo(FaceConfig::kFaceJsonPath, faceInfo);
+
+    // Let whichever file was modified more recently win for shared keys while preserving
+    // desktop-only fields (slots, accent, arcs) from face.json.
+    const bool desktopWins =
+        hasFaceInfo && (!appCfg.isLoaded() || (hasAppInfo && faceInfo.utc > appInfo.utc));
+
+    if (desktopWins) {
+        applyAppConfig(appCfg, next);
+        FaceConfig::loadFromFileSystem(mKernel.fs, next);
+    } else {
+        FaceConfig::loadFromFileSystem(mKernel.fs, next);
+        applyAppConfig(appCfg, next);
+    }
 
     mConfig = next;
     syncHeartRateSubscription();

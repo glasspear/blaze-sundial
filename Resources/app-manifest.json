@@ -5,8 +5,8 @@
   ],
   "name": "Blaze Sundial",
   "icon": "Resources/icon_60x60.png",
-  "binary": "BlazeSundial_0.2.2.uapp",
-  "appVersion": "0.2.2",
+  "binary": "BlazeSundial_0.2.3.uapp",
+  "appVersion": "0.2.3",
   "minKernelVersion": "1.4.0",
   "requiredHardware": [
     "HR"
@@ -32,7 +32,7 @@
       "default": "sundial",
       "minLength": 4,
       "maxLength": 10,
-      "pattern": "(sundial|peak|minimal|trail|analog)",
+      "pattern": "([Ss]undial|[Pp]eak|[Mm]inimal|[Tt]rail|[Aa]nalog)",
       "validationMessage": "Use sundial, peak, minimal, trail, or analog."
     },
     {

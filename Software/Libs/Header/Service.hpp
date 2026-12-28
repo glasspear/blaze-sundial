@@ -39,7 +39,6 @@ private:
     static bool isHeartRateTrusted(float bpm, float trustLevel);
 
     SDK::Kernel&            mKernel;
-    SDK::AppConfig          mAppConfig;
     SDK::Sensor::Connection mBatterySensor;
     SDK::Sensor::Connection mStepSensor;
     SDK::Sensor::Connection mActivitySensor;
