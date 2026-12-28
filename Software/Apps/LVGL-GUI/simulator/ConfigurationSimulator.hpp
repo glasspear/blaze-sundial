@@ -1,0 +1,30 @@
+#ifndef CONFIG_SIMULATOR_HPP
+#define CONFIG_SIMULATOR_HPP
+
+#include <iostream>
+
+#define GSP_SIM_ENABLE               0
+#define GSP_SIM_SPEED_MIN            0
+#define GPS_SIM_SPEED_BASE           0
+#define GPS_SIM_SPEED_MAX            0
+#define GPS_SIM_TIME_SEACH_SATELLITE 4
+
+#define HEAT_RATE_SIM_ENABLE        1
+#define HEAT_RATE_SIM_MIN_HR        58
+#define HEAT_RATE_SIM_MAX_HR        76
+#define HEAT_RATE_SIM_TYPE_TRAINING 2
+
+#define PRESSURE_SIM_ENABLE       0
+#define PRESSURE_SIM_PRESS_VALLUE 1013.2
+
+#define BATT_LEVEL_SIM_ENABLE      1
+#define BATT_LEVEL_SIM_START_VALUE 84
+#define BATT_LEVEL_SIM_STEP_VALUE  0.0
+
+#define IMU_WRIST_SIM_ENABLE           1
+#define IMU_WRIST_SIM_WRIST_DETECT_KEY '5'
+
+#define IMU_STEP_COUNTER_SIM_ENABLE        1
+#define IMU_STEP_COUNTER_SIM_STRIDE_LENGTH 1
+
+#endif

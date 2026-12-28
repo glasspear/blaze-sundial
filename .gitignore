@@ -1,0 +1,12 @@
+build-*
+Output/
+dist/
+*.uapp
+*.elf
+*.elf.map
+Tests/build/
+Software/Apps/LVGL-GUI/simulator/build/
+Software/Apps/SundialLVGL-CMake/build/
+.DS_Store
+__pycache__/
+*.pyc

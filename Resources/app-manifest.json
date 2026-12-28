@@ -1,0 +1,75 @@
+{
+  "manifest_version": 1,
+  "type": [
+    "clockface"
+  ],
+  "name": "Blaze Sundial",
+  "icon": "Resources/icon_60x60.png",
+  "binary": "BlazeSundial_0.1.0.uapp",
+  "appVersion": "0.1.0",
+  "minKernelVersion": "1.4.0",
+  "requiredHardware": [
+    "HR"
+  ],
+  "description": "Data-driven watch face with four styles (sundial, minimal, trail, analog), dark and daylight paper themes, customizable complication slots, guarded heart-rate sensor use, and an optional hourly classic cuckoo chime. Works standalone or paired with Blaze desktop.",
+  "id": "496A28ADB1C8A978",
+  "stravaExport": false,
+  "supportsLaps": false,
+  "supportsDistance": false,
+  "supportsTrack": false,
+  "supportsHeartbeat": false,
+  "supportsElevation": false,
+  "supportsStep": false,
+  "supportsSpeed": "none",
+  "customMeasures": [],
+  "configFile": "app_config.json",
+  "configFields": [
+    {
+      "id": "faceStyle",
+      "type": "string",
+      "label": "Clock style",
+      "description": "sundial, minimal, trail, or analog.",
+      "default": "sundial",
+      "minLength": 5,
+      "maxLength": 10,
+      "pattern": "(sundial|minimal|trail|analog)",
+      "validationMessage": "Use sundial, minimal, trail, or analog."
+    },
+    {
+      "id": "lightTheme",
+      "type": "bool",
+      "label": "Daylight paper theme",
+      "description": "Use high-contrast light dial instead of dark background.",
+      "default": false
+    },
+    {
+      "id": "cuckooChime",
+      "type": "bool",
+      "label": "Hourly cuckoo chime",
+      "description": "Play a classic two-tone cuckoo chirp on the hour during daytime. Off by default.",
+      "default": false
+    },
+    {
+      "id": "cuckooStartHour",
+      "type": "int",
+      "label": "Chime start hour",
+      "description": "Earliest hour (0-23) for the hourly cuckoo chime.",
+      "default": 8,
+      "min": 0,
+      "max": 23,
+      "unit": "h",
+      "validationMessage": "Between 0 and 23."
+    },
+    {
+      "id": "cuckooEndHour",
+      "type": "int",
+      "label": "Chime end hour",
+      "description": "Latest hour (0-23) for the hourly cuckoo chime.",
+      "default": 21,
+      "min": 0,
+      "max": 23,
+      "unit": "h",
+      "validationMessage": "Between 0 and 23."
+    }
+  ]
+}
