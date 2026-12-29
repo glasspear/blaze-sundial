@@ -11,7 +11,7 @@
   "requiredHardware": [
     "HR"
   ],
-  "description": "Data-driven watch face with five styles (sundial, peak, minimal, trail, analog), dark and daylight paper themes, optional time-of-day solar palette and auto day/night theme, customizable data fields, guarded heart-rate sensor use, and an optional hourly cuckoo chime. Works standalone or paired with Blaze desktop.",
+  "description": "Watch face with five styles (sundial, peak, minimal, trail, analog), dark and daylight paper themes, optional time-of-day colors, customizable data fields, and an optional hourly cuckoo chime. Works standalone or paired with Blaze desktop.",
   "id": "496A28ADB1C8A978",
   "stravaExport": false,
   "supportsLaps": false,
@@ -39,7 +39,7 @@
       "id": "lightTheme",
       "type": "bool",
       "label": "Daylight paper theme",
-      "description": "Use high-contrast light dial instead of dark background.",
+      "description": "Use a light background instead of dark.",
       "default": false
     },
     {
@@ -60,7 +60,7 @@
       "id": "peakIcons",
       "type": "bool",
       "label": "Peak metric icons",
-      "description": "Show data-type icons instead of minimal dots on the Peak style.",
+      "description": "Show icons instead of dots on the Peak style.",
       "default": true
     },
     {
